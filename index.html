@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年最新版 年収の壁・手取り詳細シミュレーター</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f4f7f9; color: #333; margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 950px; margin: 0 auto; background: #fff; padding: 35px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+        h1 { font-size: 1.6rem; text-align: center; color: #2c3e50; margin-bottom: 30px; border-bottom: 2px solid #34495e; padding-bottom: 10px; }
+        .input-group { margin-bottom: 20px; background: #f8f9fa; padding: 18px; border-radius: 8px; border: 1px solid #e9ecef; }
+        label { display: block; font-weight: bold; margin-bottom: 10px; color: #2c3e50; }
+        input[type="range"] { width: 100%; margin-bottom: 5px; }
+        .value-display { font-size: 1.25rem; color: #2980b9; font-weight: bold; }
+        .checkbox-container { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; }
+        .checkbox-container label { font-weight: normal; font-size: 0.95rem; color: #4f5d73; margin-bottom: 0; cursor: pointer; }
+        .results { display: flex; justify-content: space-between; margin-top: 20px; padding: 20px; background: #eef2f5; border-radius: 8px; border-left: 5px solid #2980b9; }
+        .result-box { width: 32%; text-align: center; }
+        .result-box h3 { margin: 0 0 8px 0; font-size: 0.95rem; color: #6c7a89; }
+        .result-box .amount { font-size: 1.6rem; font-weight: bold; }
+        .amount.household { color: #2c3e50; }
+        .amount.husband { color: #27ae60; }
+        .amount.wife { color: #e74c3c; }
+        .note-text { font-size: 0.85rem; color: #7f8c8d; margin-top: 12px; padding: 0 10px; line-height: 1.4; }
+        canvas { margin-top: 35px; margin-bottom: 35px; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.95rem; margin-bottom: 35px; }
+        th, td { border: 1px solid #dcdde1; padding: 12px; text-align: right; }
+        th { background-color: #34495e; color: #fff; text-align: center; font-weight: 600; }
+        td:first-child { font-weight: bold; background-color: #f5f6fa; text-align: center; color: #2c3e50; }
+        .table-title { font-size: 1.2rem; font-weight: bold; color: #2c3e50; margin-bottom: 12px; border-left: 5px solid #2c3e50; padding-left: 10px; }
+        
+        .explanation-section { background: #fff; border: 1px solid #dcdde1; border-radius: 8px; padding: 25px; margin-top: 20px; }
+        .explanation-section h2 { font-size: 1.25rem; color: #2c3e50; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+        .explanation-section h3 { font-size: 1.05rem; color: #2980b9; margin-top: 20px; margin-bottom: 10px; }
+        .explanation-section p { font-size: 0.95rem; color: #4f5d73; margin-bottom: 15px; text-align: justify; }
+        .explanation-section ul { margin: 0 0 15px 0; padding-left: 20px; font-size: 0.95rem; color: #4f5d73; }
+        .explanation-section li { margin-bottom: 6px; }
+        .highlight-box { background: #fff9db; border-left: 4px solid #fab005; padding: 15px; border-radius: 4px; margin-top: 15px; font-size: 0.9rem; color: #665c00; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>2026年（令和8年）最新制度対応 年収の壁・手取り詳細シミュレーター</h1>
+    
+    <div class="input-group">
+        <label>夫の年収（額面）： <span id="husbandIncomeVal" class="value-display">5,000,000</span> 円</label>
+        <input type="range" id="husbandIncome" min="3000000" max="15000000" step="100000" value="5000000" oninput="updateSimulation()">
+    </div>
+
+    <div class="input-group">
+        <label>妻の年収（パート等）： <span id="wifeIncomeVal" class="value-display">1,000,000</span> 円</label>
+        <input type="range" id="wifeIncome" min="0" max="3000000" step="50000" value="1000000" oninput="updateSimulation()">
+    </div>
+
+    <div class="input-group">
+        <label>適用条件・ルールの選択</label>
+        <div class="checkbox-container">
+            <label>
+                <input type="checkbox" id="isLargeCompany" onchange="updateSimulation()"> 
+                勤務先で社会保険に加入する条件を満たす（週20時間以上・106万円の壁等）
+            </label>
+            <label>
+                <input type="checkbox" id="isCareInsurance" onchange="updateSimulation()"> 
+                介護保険料の負担あり（妻の年齢が40歳以上の場合）
+            </label>
+        </div>
+    </div>
+
+    <div class="results">
+        <div class="result-box">
+            <h3>世帯の合計手取り</h3>
+            <div class="amount household"><span id="householdTakeHome">0</span> 円</div>
+        </div>
+        <div class="result-box">
+            <h3>夫の手取り</h3>
+            <div class="amount husband"><span id="husbandTakeHome">0</span> 円</div>
+        </div>
+        <div class="result-box">
+            <h3>妻の手取り</h3>
+            <div class="amount wife"><span id="wifeTakeHome">0</span> 円</div>
+        </div>
+    </div>
+    
+    <div class="note-text">
+        ※本シミュレーターの手取り額は、FP実務において標準的な指標とされる「社会保険料の簡易料率（40歳未満：<strong>15.0%</strong>、40歳以上介護保険料あり：<strong>15.8%</strong>）」を用いて算出した概算モデルです。実際の天引き額は、標準報酬月額の等級や加入する健康保険組合（都道府県等）により細かく変動しますが、年収の壁によって生じる「手取りの逆転現象（働き損の谷間）」の挙動や推移を正確に視覚化できるよう設計されています。
+    </div>
+
+    <canvas id="incomeChart" width="400" height="200"></canvas>
+
+    <div class="table-title">主な「年収の壁」における手取り額推移一覧表</div>
+    <table>
+        <thead>
+            <tr>
+                <th>妻の年収（壁の目安）</th>
+                <th>妻の手取り</th>
+                <th>夫の手取り</th>
+                <th>世帯の合計手取り</th>
+            </tr>
+        </thead>
+        <tbody id="dataTableBody">
+        </tbody>
+    </table>
+
+    <div class="explanation-section">
+        <h2>年収の壁とは？その理屈と仕組みを徹底解説</h2>
+        <p>パートやアルバイトで働く方が一定の年収を超えると、本人の税金や社会保険料が発生したり、配偶者（扶養する側）の税金優遇が減ったりします。これが「年収の壁」と呼ばれる現象です。壁には大きく分けて<strong>「税金の壁（所得税・住民税）」</strong>と<strong>「社会保険の壁（健康保険・厚生年金）」</strong>の2種類があり、それぞれ手取りに与える影響の理屈が根本的に異なります。</p>
+        
+        <h3>1. 税金の壁（178万円の壁・110万円の壁など）</h3>
+        <p>税金（所得税や住民税）の仕組みは、<strong>「超えた分に対してのみ、なだらかに課税される」</strong>という理屈（超過累進税率）になっています。2026年（令和8年）の法改正により、所得税の非課税ライン（いわゆる103万円の壁）は<strong>178万円</strong>へと大幅に引き上げられました。年収が178万円を超えても、手取りがガクッと減ることはありません。超えた分の金額に対してのみ、5%などの税率が低乗数でかかるため、税金の壁においては「働けば働くほど、世帯の手取りは必ず増える」というのが特徴です。</p>
+        
+        <h3>2. 社会保険の壁（106万円の壁・130万円の壁）</h3>
+        <p>家計にとって最も影響が大きく、いわゆる「働き損（手取りの逆転現象）」を引き起こすのが、この社会保険の壁です。税金とは異なり、社会保険は<strong>「基準を1円でも超えたら、年収全体に対して一気に保険料（約15%〜16%）が発生する」</strong>という、階段状の仕組み（全額加入ルール）になっていることが原因です。</p>
+        <ul>
+            <li><strong>106万円の壁（週20時間の壁）：</strong> 週20時間以上勤務し、一定規模以上の企業で働く場合に本人が社会保険に加入するラインです。</li>
+            <li><strong>130万円の壁（労働契約ベース）：</strong> 2026年4月より、従来の「過去の実績や見込み」ではなく「労働契約書（労働条件通知書）上の予定年収」を主軸として判定する新ルールへ移行しました。これにより、一時的な残業等による超過は扶養にとどまれるよう緩和されたものの、契約自体が130万円以上となると、配偶者の扶養から完全に外れ、自ら保険料を負担しなければなりません。</li>
+        </ul>
+        
+        <h3>3. なぜ手取りの逆転（谷間）が起きるのか？</h3>
+        <p>例えば、社会保険の扶養内（130万円未満）でギリギリまで働いていた人が、年収131万円に増やしたとします。年収は1万円しか増えていないにもかかわらず、社会保険の壁を超えたことで、年収全体に約15.8%の保険料（約20万円）が課され、手取りが約111万円へと一気に突き落とされてしまいます。これが、グラフ上で見られる「社会保険加入後の手取りの急落（働き損の谷間）」の正体です。</p>
+        
+        <div class="highlight-box">
+            <strong>FPからのアドバイス：</strong><br>
+            2026年基準において、社会保険の壁を超えて働き損を解消し、扶養内にいた時と同等以上の「世帯手取り」を確保するためには、最低でも<strong>年収150万円〜160万円以上</strong>を目指してシフトを増やすか、時給単価を上げる働き方を選択するのが合理的な戦略となります。
+        </div>
+    </div>
+</div>
+
+<script>
+    let chartInstance = null;
+
+    function formatCurrency(num) {
+        return num.toLocaleString('ja-JP');
+    }
+
+    function calculateTakeHome(husbandIncome, wifeIncome, isLargeCompany, isCareInsurance) {
+        // --- 妻の計算 ---
+        let wifeSocialInsurance = 0;
+        let wifeIncomeTax = 0;
+        let wifeResidentTax = 0;
+
+        let siRate = isCareInsurance ? 0.158 : 0.150;
+
+        if ((isLargeCompany && wifeIncome >= 1060000) || (!isLargeCompany && wifeIncome >= 1300000)) {
+            wifeSocialInsurance = wifeIncome * siRate;
+        }
+
+        let taxableIncomeTax = Math.max(0, wifeIncome - 1780000);
+        if (taxableIncomeTax > 0) {
+            wifeIncomeTax = taxableIncomeTax * 0.05; 
+        }
+
+        let taxableResident = Math.max(0, wifeIncome - 1100000);
+        if (taxableResident > 0) {
+            wifeResidentTax = taxableResident * 0.10 + 5000; 
+        }
+
+        let wifeTakeHome = wifeIncome - wifeSocialInsurance - wifeIncomeTax - wifeResidentTax;
+
+        // --- 夫の計算 ---
+        let husbandBaseTakeHome = husbandIncome * 0.78; 
+        let spousalDeductionBenefit = 0;
+
+        if (husbandIncome <= 10950000) { 
+            let deductionAmount = 0;
+            if (wifeIncome <= 1690000) deductionAmount = 380000;
+            else if (wifeIncome <= 1752000) deductionAmount = 260000;
+            else if (wifeIncome <= 1832000) deductionAmount = 160000;
+            else if (wifeIncome <= 1904000) deductionAmount = 110000;
+            else if (wifeIncome <= 2070000) deductionAmount = 30000;
+            
+            spousalDeductionBenefit = deductionAmount * 0.30; 
+        }
+
+        let husbandTakeHome = husbandBaseTakeHome + spousalDeductionBenefit;
+        let householdTakeHome = husbandTakeHome + wifeTakeHome;
+
+        return { 
+            wifeTakeHome: Math.floor(wifeTakeHome), 
+            husbandTakeHome: Math.floor(husbandTakeHome), 
+            householdTakeHome: Math.floor(householdTakeHome) 
+        };
+    }
+
+    function updateSimulation() {
+        const husbandIncome = parseInt(document.getElementById('husbandIncome').value);
+        const wifeIncome = parseInt(document.getElementById('wifeIncome').value);
+        const isLargeCompany = document.getElementById('isLargeCompany').checked;
+        const isCareInsurance = document.getElementById('isCareInsurance').checked;
+
+        document.getElementById('husbandIncomeVal').innerText = formatCurrency(husbandIncome);
+        document.getElementById('wifeIncomeVal').innerText = formatCurrency(wifeIncome);
+
+        const result = calculateTakeHome(husbandIncome, wifeIncome, isLargeCompany, isCareInsurance);
+        document.getElementById('wifeTakeHome').innerText = formatCurrency(result.wifeTakeHome);
+        document.getElementById('husbandTakeHome').innerText = formatCurrency(result.husbandTakeHome);
+        document.getElementById('householdTakeHome').innerText = formatCurrency(result.householdTakeHome);
+
+        updateChart(husbandIncome, isLargeCompany, isCareInsurance);
+        updateTable(husbandIncome, isLargeCompany, isCareInsurance);
+    }
+
+    function updateChart(currentHusbandIncome, isLargeCompany, isCareInsurance) {
+        const labels = [];
+        const dataHousehold = [];
+        const dataHusband = [];
+        const dataWife = [];
+
+        for (let i = 0; i <= 3000000; i += 50000) {
+            labels.push(i / 10000 + '万');
+            const res = calculateTakeHome(currentHusbandIncome, i, isLargeCompany, isCareInsurance);
+            dataHousehold.push(res.householdTakeHome);
+            dataHusband.push(res.husbandTakeHome);
+            dataWife.push(res.wifeTakeHome);
+        }
+
+        const ctx = document.getElementById('incomeChart').getContext('2d');
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: '世帯の合計手取り',
+                        data: dataHousehold,
+                        borderColor: '#2c3e50',
+                        backgroundColor: 'rgba(44, 62, 80, 0.05)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.1
+                    },
+                    {
+                        label: '夫の手取り',
+                        data: dataHusband,
+                        borderColor: '#27ae60',
+                        borderWidth: 2,
+                        borderDash: [4, 4],
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.1
+                    },
+                    {
+                        label: '妻の手取り',
+                        data: dataWife,
+                        borderColor: '#e74c3c',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: {
+                        title: { display: true, text: '手取り金額 (円)' },
+                        ticks: { callback: function(value) { return value.toLocaleString() + '円'; } }
+                    },
+                    x: { title: { display: true, text: '妻の年収' } }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + formatCurrency(context.parsed.y) + '円';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateTable(currentHusbandIncome, isLargeCompany, isCareInsurance) {
+        const keyIncomes = [
+            { value: 1000000, label: "100万円" },
+            { value: 1060000, label: "106万円 (社保の壁※大企業等)" },
+            { value: 1300000, label: "130万円 (社保の扶養の壁)" },
+            { value: 1690000, label: "169万円 (配偶者控除満額)" },
+            { value: 1780000, label: "178万円 (所得税新非課税枠)" },
+            { value: 2000000, label: "200万円" },
+            { value: 2070000, label: "207万円 (配偶者特別控除消滅)" },
+            { value: 3000000, label: "300万円" }
+        ];
+
+        const tbody = document.getElementById('dataTableBody');
+        tbody.innerHTML = ''; 
+
+        keyIncomes.forEach(point => {
+            const res = calculateTakeHome(currentHusbandIncome, point.value, isLargeCompany, isCareInsurance);
+            const tr = document.createElement('tr');
+            
+            tr.innerHTML = `
+                <td>${point.label}</td>
+                <td>${formatCurrency(res.wifeTakeHome)} 円</td>
+                <td>${formatCurrency(res.husbandTakeHome)} 円</td>
+                <td style="font-weight: bold; color: #2c3e50; background-color: #f8f9fa;">${formatCurrency(res.householdTakeHome)} 円</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    updateSimulation();
+</script>
+</body>
+</html>
